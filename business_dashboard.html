@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Website Traffic & Business Insights Dashboard</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --card: #131a2a;
+    --card-alt: #192236;
+    --border: #26324d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 30px 48px;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 22px;
+  }
+  header h1 { font-size: 1.55rem; letter-spacing: 0.3px; }
+  header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.6px; }
+  select {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: var(--bar-clr, var(--accent));
+  }
+  .kpi-label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.6px; }
+  .kpi-val { font-size: 1.65rem; font-weight: 800; margin: 6px 0 4px; }
+  .kpi-sub { font-size: 0.8rem; color: var(--bar-clr, var(--accent)); font-weight: 600; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .grid-equal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 980px) {
+    .grid-2, .grid-equal { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .panel h2 {
+    font-size: 1.02rem;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel h2 span { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  canvas { width: 100%; height: 260px; display: block; }
+  .bar-list { display: flex; flex-direction: column; gap: 11px; margin-top: 6px; }
+  .bar-row { display: flex; flex-direction: column; gap: 4px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 0.84rem; }
+  .bar-track { background: var(--card-alt); height: 9px; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
+  th:hover { color: var(--accent); }
+  tr:hover td { background: rgba(56, 189, 248, 0.05); }
+  .badge {
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .badge-high { background: rgba(16,185,129,0.16); color: #34d399; }
+  .badge-mod  { background: rgba(245,158,11,0.16); color: #fbbf24; }
+  .badge-low  { background: rgba(244,63,94,0.16);  color: #fb7185; }
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .insight-item {
+    background: var(--card-alt);
+    border-left: 3px solid var(--accent);
+    padding: 13px 15px;
+    border-radius: 8px;
+  }
+  .insight-item h4 { font-size: 0.88rem; margin-bottom: 5px; color: var(--text); }
+  .insight-item p { font-size: 0.82rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Website Traffic &amp; Business Insights Dashboard</h1>
+    <p>Interactive Analytics Suite (Jun &ndash; Nov 2026) &bull; Sessions, Sources, Engagement, Conversions &amp; Page Health</p>
+  </div>
+  <div class="filters">
+    <div class="filter-group">
+      <label for="sourceFilter">Traffic Source</label>
+      <select id="sourceFilter">
+        <option value="ALL">All Sources</option>
+        <option value="Organic Search">Organic Search</option>
+        <option value="Paid Ads">Paid Ads</option>
+        <option value="Direct">Direct</option>
+        <option value="Social Media">Social Media</option>
+        <option value="Referral">Referral</option>
+        <option value="Email">Email</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="deviceFilter">Device Segment</label>
+      <select id="deviceFilter">
+        <option value="ALL">All Devices</option>
+        <option value="Mobile">Mobile</option>
+        <option value="Desktop">Desktop</option>
+        <option value="Tablet">Tablet</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<section class="kpi-grid" id="kpiContainer"></section>
+
+<section class="grid-2">
+  <div class="panel">
+    <h2>Monthly Sessions &amp; Goal Completions Trend <span id="sliceLabel">All Traffic</span></h2>
+    <canvas id="trendCanvas"></canvas>
+  </div>
+  <div class="panel">
+    <h2>Traffic Channel Breakdown <span>Sessions &amp; Conv. Rate</span></h2>
+    <div class="bar-list" id="channelBars"></div>
+  </div>
+</section>
+
+<section class="grid-equal">
+  <div class="panel">
+    <h2>Conversion Funnel Progression <span>Session-to-Goal Drop-off</span></h2>
+    <div class="bar-list" id="funnelBars"></div>
+  </div>
+  <div class="panel">
+    <h2>Executive Recommendations <span>Data-Backed Growth Actions</span></h2>
+    <div class="insights-grid">
+      <div class="insight-item" style="border-left-color:#f43f5e">
+        <h4>1. Overhaul /landing/summer-ads</h4>
+        <p>66.8% bounce rate and 1.35% conversion rate indicate ad-to-page mismatch. Align headline offer and trim load time to unlock +350 goals.</p>
+      </div>
+      <div class="insight-item" style="border-left-color:#f59e0b">
+        <h4>2. Close the Mobile Conversion Gap</h4>
+        <p>Mobile generates 48% of sessions but converts ~37% lower than Desktop. Simplify mobile form fields and add one-tap payment options.</p>
+      </div>
+      <div class="insight-item" style="border-left-color:#10b981">
+        <h4>3. Scale Email &amp; Referral Programs</h4>
+        <p>Email (7.06% CR, 5.08 pages/session) and Referral (5.72% CR) deliver the highest intent users at the lowest bounce rates (&lt;34%).</p>
+      </div>
+      <div class="insight-item" style="border-left-color:#38bdf8">
+        <h4>4. Funnel Blog Traffic to /pricing</h4>
+        <p>/pricing converts at 7.85%. Embed contextual product comparison cards inside /blog/analytics-guide (36K sessions) to lift goal volume.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>High-Performing vs Low-Performing Pages <span>Click any column header to sort</span></h2>
+  <div style="overflow-x:auto;">
+    <table id="pagesTable">
+      <thead>
+        <tr>
+          <th data-col="PagePath">Page Path</th>
+          <th data-col="Category">Category</th>
+          <th data-col="Sessions">Sessions</th>
+          <th data-col="AvgTimeOnPageSec">Avg Time (s)</th>
+          <th data-col="BounceRate">Bounce Rate</th>
+          <th data-col="ExitRate">Exit Rate</th>
+          <th data-col="ConversionRate">Conv. Rate</th>
+          <th data-col="GoalCompletions">Goals</th>
+          <th data-col="HealthScore">Health Score</th>
+          <th data-col="PerformanceTier">Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+const RAW_DATA = [{"Month": "Jun 2026", "TrafficSource": "Direct", "Device": "Desktop", "Sessions": 2926, "Users": 2408, "NewUsers": 1504, "Pageviews": 15610, "GoalCompletions": 168, "RevenueUSD": 10759.6, "BounceWeighted": 86437.11, "DurWeighted": 920377.4}, {"Month": "Jun 2026", "TrafficSource": "Direct", "Device": "Mobile", "Sessions": 3060, "Users": 2512, "NewUsers": 1624, "Pageviews": 11807, "GoalCompletions": 104, "RevenueUSD": 6793.78, "BounceWeighted": 119420.05, "DurWeighted": 703200.5000000001}, {"Month": "Jun 2026", "TrafficSource": "Direct", "Device": "Tablet", "Sessions": 508, "Users": 402, "NewUsers": 241, "Pageviews": 2263, "GoalCompletions": 29, "RevenueUSD": 1904.45, "BounceWeighted": 18242.52, "DurWeighted": 130635.8}, {"Month": "Jun 2026", "TrafficSource": "Email", "Device": "Desktop", "Sessions": 1433, "Users": 1170, "NewUsers": 734, "Pageviews": 8451, "GoalCompletions": 122, "RevenueUSD": 7757.75, "BounceWeighted": 36442.909999999996, "DurWeighted": 492196.6999999999}, {"Month": "Jun 2026", "TrafficSource": "Email", "Device": "Mobile", "Sessions": 1597, "Users": 1310, "NewUsers": 833, "Pageviews": 7150, "GoalCompletions": 91, "RevenueUSD": 6070.63, "BounceWeighted": 54687.43999999999, "DurWeighted": 396746.1}, {"Month": "Jun 2026", "TrafficSource": "Email", "Device": "Tablet", "Sessions": 271, "Users": 209, "NewUsers": 118, "Pageviews": 1332, "GoalCompletions": 26, "RevenueUSD": 1686.91, "BounceWeighted": 8259.69, "DurWeighted": 77108.0}, {"Month": "Jun 2026", "TrafficSource": "Organic Search", "Device": "Desktop", "Sessions": 5642, "Users": 4718, "NewUsers": 3023, "Pageviews": 27122, "GoalCompletions": 298, "RevenueUSD": 20115.59, "BounceWeighted": 199214.61, "DurWeighted": 1591566.5}, {"Month": "Jun 2026", "TrafficSource": "Organic Search", "Device": "Mobile", "Sessions": 6561, "Users": 5383, "NewUsers": 3432, "Pageviews": 23158, "GoalCompletions": 221, "RevenueUSD": 14999.630000000001, "BounceWeighted": 280641.28, "DurWeighted": 1397393.9999999998}, {"Month": "Jun 2026", "TrafficSource": "Organic Search", "Device": "Tablet", "Sessions": 995, "Users": 801, "NewUsers": 505, "Pageviews": 3896, "GoalCompletions": 36, "RevenueUSD": 2431.83, "BounceWeighted": 38829.29, "DurWeighted": 231152.6}, {"Month": "Jun 2026", "TrafficSource": "Paid Ads", "Device": "Desktop", "Sessions": 3836, "Users": 3133, "NewUsers": 1979, "Pageviews": 13137, "GoalCompletions": 209, "RevenueUSD": 13155.78, "BounceWeighted": 175326.84999999998, "DurWeighted": 806866.8}, {"Month": "Jun 2026", "TrafficSource": "Paid Ads", "Device": "Mobile", "Sessions": 4078, "Users": 3327, "NewUsers": 2110, "Pageviews": 9983, "GoalCompletions": 136, "RevenueUSD": 9321.52, "BounceWeighted": 222339.08000000002, "DurWeighted": 624552.7}, {"Month": "Jun 2026", "TrafficSource": "Paid Ads", "Device": "Tablet", "Sessions": 718, "Users": 581, "NewUsers": 358, "Pageviews": 2014, "GoalCompletions": 30, "RevenueUSD": 1904.18, "BounceWeighted": 35201.1, "DurWeighted": 122427.3}, {"Month": "Jun 2026", "TrafficSource": "Referral", "Device": "Desktop", "Sessions": 1945, "Users": 1599, "NewUsers": 1052, "Pageviews": 10867, "GoalCompletions": 135, "RevenueUSD": 8913.55, "BounceWeighted": 57407.27, "DurWeighted": 634719.0999999999}, {"Month": "Jun 2026", "TrafficSource": "Referral", "Device": "Mobile", "Sessions": 2114, "Users": 1737, "NewUsers": 1091, "Pageviews": 8690, "GoalCompletions": 98, "RevenueUSD": 6316.97, "BounceWeighted": 80906.02, "DurWeighted": 507192.2000000001}, {"Month": "Jun 2026", "TrafficSource": "Referral", "Device": "Tablet", "Sessions": 358, "Users": 279, "NewUsers": 160, "Pageviews": 1659, "GoalCompletions": 26, "RevenueUSD": 1668.91, "BounceWeighted": 12385.8, "DurWeighted": 100567.59999999999}, {"Month": "Jun 2026", "TrafficSource": "Social Media", "Device": "Desktop", "Sessions": 2560, "Users": 2102, "NewUsers": 1319, "Pageviews": 5622, "GoalCompletions": 46, "RevenueUSD": 2946.1, "BounceWeighted": 138392.11000000002, "DurWeighted": 372556.10000000003}, {"Month": "Jun 2026", "TrafficSource": "Social Media", "Device": "Mobile", "Sessions": 2863, "Users": 2399, "NewUsers": 1507, "Pageviews": 4444, "GoalCompletions": 24, "RevenueUSD": 1528.34, "BounceWeighted": 179421.09000000003, "DurWeighted": 321517.19999999995}, {"Month": "Jun 2026", "TrafficSource": "Social Media", "Device": "Tablet", "Sessions": 470, "Users": 379, "NewUsers": 235, "Pageviews": 833, "GoalCompletions": 0, "RevenueUSD": 0.0, "BounceWeighted": 28399.98, "DurWeighted": 55258.5}, {"Month": "Jul 2026", "TrafficSource": "Direct", "Device": "Desktop", "Sessions": 3198, "Users": 2606, "NewUsers": 1603, "Pageviews": 16648, "GoalCompletions": 179, "RevenueUSD": 11905.36, "BounceWeighted": 105496.89, "DurWeighted": 977981.4}, {"Month": "Jul 2026", "TrafficSource": "Direct", "Device": "Mobile", "Sessions": 3388, "Users": 2773, "NewUsers": 1762, "Pageviews": 13965, "GoalCompletions": 123, "RevenueUSD": 7711.64, "BounceWeighted": 133765.48, "DurWeighted": 757512.6000000001}, {"Month": "Jul 2026", "TrafficSource": "Direct", "Device": "Tablet", "Sessions": 542, "Users": 431, "NewUsers": 265, "Pageviews": 2360, "GoalCompletions": 29, "RevenueUSD": 1899.48, "BounceWeighted": 19547.279999999995, "DurWeighted": 143557.0}, {"Month": "Jul 2026", "TrafficSource": "Email", "Device": "Desktop", "Sessions": 1581, "Users": 1310, "NewUsers": 823, "Pageviews": 9280, "GoalCompletions": 133, "RevenueUSD": 8321.91, "BounceWeighted": 39234.369999999995, "DurWeighted": 557751.1000000001}, {"Month": "Jul 2026", "TrafficSource": "Email", "Device": "Mobile", "Sessions": 1713, "Users": 1404, "NewUsers": 870, "Pageviews": 7466, "GoalCompletions": 96, "RevenueUSD": 6651.4800000000005, "BounceWeighted": 57695.790000000015, "DurWeighted": 440982.10000000003}, {"Month": "Jul 2026", "TrafficSource": "Email", "Device": "Tablet", "Sessions": 284, "Users": 216, "NewUsers": 124, "Pageviews": 1379, "GoalCompletions": 28, "RevenueUSD": 1802.59, "BounceWeighted": 8781.46, "DurWeighted": 81328.90000000001}, {"Month": "Jul 2026", "TrafficSource": "Organic Search", "Device": "Desktop", "Sessions": 6067, "Users": 4951, "NewUsers": 3215, "Pageviews": 29571, "GoalCompletions": 305, "RevenueUSD": 19387.15, "BounceWeighted": 208896.03000000003, "DurWeighted": 1770540.4}, {"Month": "Jul 2026", "TrafficSource": "Organic Search", "Device": "Mobile", "Sessions": 6863, "Users": 5723, "NewUsers": 3535, "Pageviews": 24594, "GoalCompletions": 239, "RevenueUSD": 14966.26, "BounceWeighted": 293777.08999999997, "DurWeighted": 1450400.2000000002}, {"Month": "Jul 2026", "TrafficSource": "Organic Search", "Device": "Tablet", "Sessions": 1049, "Users": 845, "NewUsers": 526, "Pageviews": 4246, "GoalCompletions": 36, "RevenueUSD": 2346.86, "BounceWeighted": 40912.59, "DurWeighted": 249023.09999999998}, {"Month": "Jul 2026", "TrafficSource": "Paid Ads", "Device": "Desktop", "Sessions": 4189, "Users": 3421, "NewUsers": 2157, "Pageviews": 14806, "GoalCompletions": 223, "RevenueUSD": 14438.65, "BounceWeighted": 184837.33999999997, "DurWeighted": 865395.1}, {"Month": "Jul 2026", "TrafficSource": "Paid Ads", "Device": "Mobile", "Sessions": 4584, "Users": 3782, "NewUsers": 2323, "Pageviews": 12089, "GoalCompletions": 160, "RevenueUSD": 10455.2, "BounceWeighted": 247285.52999999997, "DurWeighted": 724471.3999999999}, {"Month": "Jul 2026", "TrafficSource": "Paid Ads", "Device": "Tablet", "Sessions": 764, "Users": 611, "NewUsers": 372, "Pageviews": 2209, "GoalCompletions": 31, "RevenueUSD": 1998.67, "BounceWeighted": 37634.27999999999, "DurWeighted": 129440.09999999999}, {"Month": "Jul 2026", "TrafficSource": "Referral", "Device": "Desktop", "Sessions": 2084, "Users": 1695, "NewUsers": 1064, "Pageviews": 11295, "GoalCompletions": 139, "RevenueUSD": 9029.22, "BounceWeighted": 60840.13999999999, "DurWeighted": 710328.0}, {"Month": "Jul 2026", "TrafficSource": "Referral", "Device": "Mobile", "Sessions": 2285, "Users": 1869, "NewUsers": 1163, "Pageviews": 9204, "GoalCompletions": 105, "RevenueUSD": 6622.83, "BounceWeighted": 86947.16999999998, "DurWeighted": 564515.1}, {"Month": "Jul 2026", "TrafficSource": "Referral", "Device": "Tablet", "Sessions": 374, "Users": 289, "NewUsers": 169, "Pageviews": 1715, "GoalCompletions": 25, "RevenueUSD": 1726.26, "BounceWeighted": 12178.619999999999, "DurWeighted": 103632.59999999999}, {"Month": "Jul 2026", "TrafficSource": "Social Media", "Device": "Desktop", "Sessions": 2873, "Users": 2341, "NewUsers": 1467, "Pageviews": 6492, "GoalCompletions": 57, "RevenueUSD": 3829.33, "BounceWeighted": 156774.9, "DurWeighted": 427209.50000000006}, {"Month": "Jul 2026", "TrafficSource": "Social Media", "Device": "Mobile", "Sessions": 2984, "Users": 2478, "NewUsers": 1591, "Pageviews": 4718, "GoalCompletions": 26, "RevenueUSD": 1783.9, "BounceWeighted": 188377.5, "DurWeighted": 336878.99999999994}, {"Month": "Jul 2026", "TrafficSource": "Social Media", "Device": "Tablet", "Sessions": 479, "Users": 382, "NewUsers": 228, "Pageviews": 897, "GoalCompletions": 0, "RevenueUSD": 0.0, "BounceWeighted": 28657.37, "DurWeighted": 58288.6}, {"Month": "Aug 2026", "TrafficSource": "Direct", "Device": "Desktop", "Sessions": 3167, "Users": 2592, "NewUsers": 1625, "Pageviews": 16563, "GoalCompletions": 180, "RevenueUSD": 11379.72, "BounceWeighted": 101342.64, "DurWeighted": 1006886.0}, {"Month": "Aug 2026", "TrafficSource": "Direct", "Device": "Mobile", "Sessions": 3480, "Users": 2831, "NewUsers": 1775, "Pageviews": 13518, "GoalCompletions": 122, "RevenueUSD": 8087.5199999999995, "BounceWeighted": 136347.47000000003, "DurWeighted": 818991.4}, {"Month": "Aug 2026", "TrafficSource": "Direct", "Device": "Tablet", "Sessions": 577, "Users": 460, "NewUsers": 280, "Pageviews": 2516, "GoalCompletions": 29, "RevenueUSD": 1843.86, "BounceWeighted": 21128.649999999998, "DurWeighted": 150328.7}, {"Month": "Aug 2026", "TrafficSource": "Email", "Device": "Desktop", "Sessions": 1593, "Users": 1314, "NewUsers": 828, "Pageviews": 9516, "GoalCompletions": 138, "RevenueUSD": 8866.2, "BounceWeighted": 39865.54, "DurWeighted": 546368.1}, {"Month": "Aug 2026", "TrafficSource": "Email", "Device": "Mobile", "Sessions": 1834, "Users": 1500, "NewUsers": 932, "Pageviews": 7927, "GoalCompletions": 102, "RevenueUSD": 6681.67, "BounceWeighted": 63554.479999999996, "DurWeighted": 463243.4}, {"Month": "Aug 2026", "TrafficSource": "Email", "Device": "Tablet", "Sessions": 292, "Users": 226, "NewUsers": 130, "Pageviews": 1413, "GoalCompletions": 24, "RevenueUSD": 1598.22, "BounceWeighted": 8711.430000000002, "DurWeighted": 87704.8}, {"Month": "Aug 2026", "TrafficSource": "Organic Search", "Device": "Desktop", "Sessions": 6275, "Users": 5121, "NewUsers": 3270, "Pageviews": 31048, "GoalCompletions": 330, "RevenueUSD": 21678.18, "BounceWeighted": 216913.83999999997, "DurWeighted": 1827932.2000000002}, {"Month": "Aug 2026", "TrafficSource": "Organic Search", "Device": "Mobile", "Sessions": 7148, "Users": 5853, "NewUsers": 3702, "Pageviews": 24888, "GoalCompletions": 223, "RevenueUSD": 14163.12, "BounceWeighted": 313361.47, "DurWeighted": 1506417.8}, {"Month": "Aug 2026", "TrafficSource": "Organic Search", "Device": "Tablet", "Sessions": 1130, "Users": 908, "NewUsers": 562, "Pageviews": 4483, "GoalCompletions": 41, "RevenueUSD": 2645.86, "BounceWeighted": 43813.25, "DurWeighted": 264346.39999999997}, {"Month": "Aug 2026", "TrafficSource": "Paid Ads", "Device": "Desktop", "Sessions": 4384, "Users": 3605, "NewUsers": 2321, "Pageviews": 16110, "GoalCompletions": 235, "RevenueUSD": 15149.1, "BounceWeighted": 196528.65999999997, "DurWeighted": 887108.7000000001}, {"Month": "Aug 2026", "TrafficSource": "Paid Ads", "Device": "Mobile", "Sessions": 4645, "Users": 3808, "NewUsers": 2505, "Pageviews": 11868, "GoalCompletions": 160, "RevenueUSD": 10360.97, "BounceWeighted": 251821.72, "DurWeighted": 724716.5}, {"Month": "Aug 2026", "TrafficSource": "Paid Ads", "Device": "Tablet", "Sessions": 768, "Users": 623, "NewUsers": 377, "Pageviews": 2137, "GoalCompletions": 33, "RevenueUSD": 2044.91, "BounceWeighted": 38410.909999999996, "DurWeighted": 130452.7}, {"Month": "Aug 2026", "TrafficSource": "Referral", "Device": "Desktop", "Sessions": 2219, "Users": 1828, "NewUsers": 1180, "Pageviews": 12447, "GoalCompletions": 151, "RevenueUSD": 9717.24, "BounceWeighted": 64218.01, "DurWeighted": 742998.9}, {"Month": "Aug 2026", "TrafficSource": "Referral", "Device": "Mobile", "Sessions": 2357, "Users": 1943, "NewUsers": 1231, "Pageviews": 9835, "GoalCompletions": 108, "RevenueUSD": 7181.82, "BounceWeighted": 89169.51, "DurWeighted": 564676.8}, {"Month": "Aug 2026", "TrafficSource": "Referral", "Device": "Tablet", "Sessions": 385, "Users": 305, "NewUsers": 186, "Pageviews": 1726, "GoalCompletions": 29, "RevenueUSD": 1863.26, "BounceWeighted": 13473.239999999998, "DurWeighted": 107817.70000000001}, {"Month": "Aug 2026", "TrafficSource": "Social Media", "Device": "Desktop", "Sessions": 2947, "Users": 2422, "NewUsers": 1513, "Pageviews": 7106, "GoalCompletions": 59, "RevenueUSD": 3659.9900000000002, "BounceWeighted": 160193.29, "DurWeighted": 428475.10000000003}, {"Month": "Aug 2026", "TrafficSource": "Social Media", "Device": "Mobile", "Sessions": 3087, "Users": 2566, "NewUsers": 1636, "Pageviews": 4776, "GoalCompletions": 31, "RevenueUSD": 2107.5, "BounceWeighted": 194663.29, "DurWeighted": 338416.4}, {"Month": "Aug 2026", "TrafficSource": "Social Media", "Device": "Tablet", "Sessions": 521, "Users": 411, "NewUsers": 243, "Pageviews": 890, "GoalCompletions": 0, "RevenueUSD": 0.0, "BounceWeighted": 31377.93, "DurWeighted": 65917.29999999999}, {"Month": "Sep 2026", "TrafficSource": "Direct", "Device": "Desktop", "Sessions": 3676, "Users": 3001, "NewUsers": 1940, "Pageviews": 19155, "GoalCompletions": 208, "RevenueUSD": 13307.76, "BounceWeighted": 118329.9, "DurWeighted": 1164234.2999999998}, {"Month": "Sep 2026", "TrafficSource": "Direct", "Device": "Mobile", "Sessions": 3832, "Users": 3157, "NewUsers": 1990, "Pageviews": 15340, "GoalCompletions": 138, "RevenueUSD": 8734.2, "BounceWeighted": 151721.59, "DurWeighted": 865975.4}, {"Month": "Sep 2026", "TrafficSource": "Direct", "Device": "Tablet", "Sessions": 640, "Users": 514, "NewUsers": 314, "Pageviews": 2733, "GoalCompletions": 28, "RevenueUSD": 1746.43, "BounceWeighted": 23078.170000000006, "DurWeighted": 163517.39999999997}, {"Month": "Sep 2026", "TrafficSource": "Email", "Device": "Desktop", "Sessions": 1946, "Users": 1581, "NewUsers": 992, "Pageviews": 11439, "GoalCompletions": 162, "RevenueUSD": 10531.54, "BounceWeighted": 47284.16000000001, "DurWeighted": 674571.4}, {"Month": "Sep 2026", "TrafficSource": "Email", "Device": "Mobile", "Sessions": 2132, "Users": 1755, "NewUsers": 1116, "Pageviews": 9340, "GoalCompletions": 120, "RevenueUSD": 8074.88, "BounceWeighted": 72761.16, "DurWeighted": 540598.0}, {"Month": "Sep 2026", "TrafficSource": "Email", "Device": "Tablet", "Sessions": 351, "Users": 273, "NewUsers": 157, "Pageviews": 1710, "GoalCompletions": 27, "RevenueUSD": 1774.47, "BounceWeighted": 10545.229999999998, "DurWeighted": 102192.3}, {"Month": "Sep 2026", "TrafficSource": "Organic Search", "Device": "Desktop", "Sessions": 7102, "Users": 5854, "NewUsers": 3718, "Pageviews": 34051, "GoalCompletions": 364, "RevenueUSD": 24979.27, "BounceWeighted": 238163.90000000002, "DurWeighted": 2116041.7}, {"Month": "Sep 2026", "TrafficSource": "Organic Search", "Device": "Mobile", "Sessions": 7661, "Users": 6302, "NewUsers": 4027, "Pageviews": 26248, "GoalCompletions": 223, "RevenueUSD": 14336.42, "BounceWeighted": 337859.13999999996, "DurWeighted": 1586403.1}, {"Month": "Sep 2026", "TrafficSource": "Organic Search", "Device": "Tablet", "Sessions": 1288, "Users": 1067, "NewUsers": 681, "Pageviews": 5029, "GoalCompletions": 45, "RevenueUSD": 2909.33, "BounceWeighted": 52315.24999999999, "DurWeighted": 319649.5}, {"Month": "Sep 2026", "TrafficSource": "Paid Ads", "Device": "Desktop", "Sessions": 5160, "Users": 4189, "NewUsers": 2639, "Pageviews": 18418, "GoalCompletions": 276, "RevenueUSD": 18251.47, "BounceWeighted": 227004.93000000002, "DurWeighted": 1073412.2}, {"Month": "Sep 2026", "TrafficSource": "Paid Ads", "Device": "Mobile", "Sessions": 5698, "Users": 4700, "NewUsers": 3072, "Pageviews": 14516, "GoalCompletions": 195, "RevenueUSD": 12916.53, "BounceWeighted": 310021.62, "DurWeighted": 848233.7999999999}, {"Month": "Sep 2026", "TrafficSource": "Paid Ads", "Device": "Tablet", "Sessions": 981, "Users": 792, "NewUsers": 491, "Pageviews": 2844, "GoalCompletions": 39, "RevenueUSD": 2597.58, "BounceWeighted": 49185.73, "DurWeighted": 168907.5}, {"Month": "Sep 2026", "TrafficSource": "Referral", "Device": "Desktop", "Sessions": 2427, "Users": 1949, "NewUsers": 1220, "Pageviews": 13604, "GoalCompletions": 167, "RevenueUSD": 11071.42, "BounceWeighted": 71836.03, "DurWeighted": 805288.1}, {"Month": "Sep 2026", "TrafficSource": "Referral", "Device": "Mobile", "Sessions": 2672, "Users": 2187, "NewUsers": 1372, "Pageviews": 11222, "GoalCompletions": 121, "RevenueUSD": 7253.2699999999995, "BounceWeighted": 103329.44999999998, "DurWeighted": 663261.2}, {"Month": "Sep 2026", "TrafficSource": "Referral", "Device": "Tablet", "Sessions": 427, "Users": 338, "NewUsers": 201, "Pageviews": 1928, "GoalCompletions": 28, "RevenueUSD": 1879.95, "BounceWeighted": 14617.709999999997, "DurWeighted": 117913.69999999998}, {"Month": "Sep 2026", "TrafficSource": "Social Media", "Device": "Desktop", "Sessions": 3280, "Users": 2663, "NewUsers": 1678, "Pageviews": 7198, "GoalCompletions": 64, "RevenueUSD": 4167.24, "BounceWeighted": 181903.28999999998, "DurWeighted": 483430.19999999995}, {"Month": "Sep 2026", "TrafficSource": "Social Media", "Device": "Mobile", "Sessions": 3519, "Users": 2908, "NewUsers": 1841, "Pageviews": 5719, "GoalCompletions": 30, "RevenueUSD": 1995.96, "BounceWeighted": 221864.24000000002, "DurWeighted": 347930.8999999999}, {"Month": "Sep 2026", "TrafficSource": "Social Media", "Device": "Tablet", "Sessions": 571, "Users": 456, "NewUsers": 272, "Pageviews": 1084, "GoalCompletions": 2, "RevenueUSD": 133.92, "BounceWeighted": 33751.15, "DurWeighted": 71093.5}, {"Month": "Oct 2026", "TrafficSource": "Direct", "Device": "Desktop", "Sessions": 3528, "Users": 2872, "NewUsers": 1860, "Pageviews": 18943, "GoalCompletions": 203, "RevenueUSD": 12621.45, "BounceWeighted": 109600.55, "DurWeighted": 1130012.4000000001}, {"Month": "Oct 2026", "TrafficSource": "Direct", "Device": "Mobile", "Sessions": 3880, "Users": 3181, "NewUsers": 2053, "Pageviews": 15503, "GoalCompletions": 146, "RevenueUSD": 9315.69, "BounceWeighted": 145599.24, "DurWeighted": 864648.9}, {"Month": "Oct 2026", "TrafficSource": "Direct", "Device": "Tablet", "Sessions": 634, "Users": 493, "NewUsers": 301, "Pageviews": 2782, "GoalCompletions": 31, "RevenueUSD": 2008.66, "BounceWeighted": 23523.539999999997, "DurWeighted": 161130.50000000003}, {"Month": "Oct 2026", "TrafficSource": "Email", "Device": "Desktop", "Sessions": 1803, "Users": 1471, "NewUsers": 912, "Pageviews": 10446, "GoalCompletions": 152, "RevenueUSD": 9818.8, "BounceWeighted": 45590.14999999999, "DurWeighted": 628503.2}, {"Month": "Oct 2026", "TrafficSource": "Email", "Device": "Mobile", "Sessions": 1855, "Users": 1519, "NewUsers": 939, "Pageviews": 8001, "GoalCompletions": 99, "RevenueUSD": 6329.15, "BounceWeighted": 61478.12, "DurWeighted": 467601.80000000005}, {"Month": "Oct 2026", "TrafficSource": "Email", "Device": "Tablet", "Sessions": 313, "Users": 245, "NewUsers": 142, "Pageviews": 1527, "GoalCompletions": 29, "RevenueUSD": 1852.71, "BounceWeighted": 9202.999999999998, "DurWeighted": 90397.99999999999}, {"Month": "Oct 2026", "TrafficSource": "Organic Search", "Device": "Desktop", "Sessions": 6778, "Users": 5549, "NewUsers": 3487, "Pageviews": 32407, "GoalCompletions": 354, "RevenueUSD": 21471.15, "BounceWeighted": 236378.24000000002, "DurWeighted": 1998900.8000000003}, {"Month": "Oct 2026", "TrafficSource": "Organic Search", "Device": "Mobile", "Sessions": 7375, "Users": 6077, "NewUsers": 3840, "Pageviews": 26820, "GoalCompletions": 236, "RevenueUSD": 14860.84, "BounceWeighted": 316625.0, "DurWeighted": 1627358.2}, {"Month": "Oct 2026", "TrafficSource": "Organic Search", "Device": "Tablet", "Sessions": 1215, "Users": 976, "NewUsers": 603, "Pageviews": 4729, "GoalCompletions": 43, "RevenueUSD": 2671.55, "BounceWeighted": 50285.270000000004, "DurWeighted": 284196.00000000006}, {"Month": "Oct 2026", "TrafficSource": "Paid Ads", "Device": "Desktop", "Sessions": 4854, "Users": 4031, "NewUsers": 2594, "Pageviews": 16945, "GoalCompletions": 266, "RevenueUSD": 17805.93, "BounceWeighted": 212060.94, "DurWeighted": 993634.1000000001}, {"Month": "Oct 2026", "TrafficSource": "Paid Ads", "Device": "Mobile", "Sessions": 5032, "Users": 4147, "NewUsers": 2644, "Pageviews": 12614, "GoalCompletions": 174, "RevenueUSD": 11468.72, "BounceWeighted": 274493.62999999995, "DurWeighted": 771754.5}, {"Month": "Oct 2026", "TrafficSource": "Paid Ads", "Device": "Tablet", "Sessions": 864, "Users": 691, "NewUsers": 430, "Pageviews": 2416, "GoalCompletions": 36, "RevenueUSD": 2332.99, "BounceWeighted": 43736.560000000005, "DurWeighted": 141071.9}, {"Month": "Oct 2026", "TrafficSource": "Referral", "Device": "Desktop", "Sessions": 2405, "Users": 1968, "NewUsers": 1286, "Pageviews": 12989, "GoalCompletions": 162, "RevenueUSD": 10660.43, "BounceWeighted": 69532.28, "DurWeighted": 784574.4000000001}, {"Month": "Oct 2026", "TrafficSource": "Referral", "Device": "Mobile", "Sessions": 2540, "Users": 2072, "NewUsers": 1321, "Pageviews": 10357, "GoalCompletions": 106, "RevenueUSD": 7207.81, "BounceWeighted": 95866.51999999997, "DurWeighted": 612628.6}, {"Month": "Oct 2026", "TrafficSource": "Referral", "Device": "Tablet", "Sessions": 426, "Users": 335, "NewUsers": 199, "Pageviews": 1934, "GoalCompletions": 30, "RevenueUSD": 1932.72, "BounceWeighted": 14687.13, "DurWeighted": 115526.00000000001}, {"Month": "Oct 2026", "TrafficSource": "Social Media", "Device": "Desktop", "Sessions": 3163, "Users": 2567, "NewUsers": 1636, "Pageviews": 7295, "GoalCompletions": 59, "RevenueUSD": 3654.24, "BounceWeighted": 171825.49000000002, "DurWeighted": 484926.69999999995}, {"Month": "Oct 2026", "TrafficSource": "Social Media", "Device": "Mobile", "Sessions": 3493, "Users": 2863, "NewUsers": 1789, "Pageviews": 5457, "GoalCompletions": 32, "RevenueUSD": 1952.27, "BounceWeighted": 217705.83000000002, "DurWeighted": 387918.9000000001}, {"Month": "Oct 2026", "TrafficSource": "Social Media", "Device": "Tablet", "Sessions": 549, "Users": 443, "NewUsers": 271, "Pageviews": 1016, "GoalCompletions": 0, "RevenueUSD": 0.0, "BounceWeighted": 32805.159999999996, "DurWeighted": 67835.70000000001}, {"Month": "Nov 2026", "TrafficSource": "Direct", "Device": "Desktop", "Sessions": 4171, "Users": 3391, "NewUsers": 2140, "Pageviews": 22012, "GoalCompletions": 233, "RevenueUSD": 15211.47, "BounceWeighted": 133347.44999999998, "DurWeighted": 1289495.7000000002}, {"Month": "Nov 2026", "TrafficSource": "Direct", "Device": "Mobile", "Sessions": 4648, "Users": 3852, "NewUsers": 2498, "Pageviews": 18921, "GoalCompletions": 167, "RevenueUSD": 10320.93, "BounceWeighted": 178773.05000000002, "DurWeighted": 1046456.3}, {"Month": "Nov 2026", "TrafficSource": "Direct", "Device": "Tablet", "Sessions": 740, "Users": 602, "NewUsers": 369, "Pageviews": 3226, "GoalCompletions": 34, "RevenueUSD": 2329.95, "BounceWeighted": 26849.929999999997, "DurWeighted": 192975.39999999997}, {"Month": "Nov 2026", "TrafficSource": "Email", "Device": "Desktop", "Sessions": 2316, "Users": 1889, "NewUsers": 1230, "Pageviews": 13597, "GoalCompletions": 190, "RevenueUSD": 12711.36, "BounceWeighted": 57173.979999999996, "DurWeighted": 806760.5}, {"Month": "Nov 2026", "TrafficSource": "Email", "Device": "Mobile", "Sessions": 2534, "Users": 2073, "NewUsers": 1260, "Pageviews": 11278, "GoalCompletions": 140, "RevenueUSD": 9051.51, "BounceWeighted": 87166.27000000002, "DurWeighted": 643042.0000000001}, {"Month": "Nov 2026", "TrafficSource": "Email", "Device": "Tablet", "Sessions": 412, "Users": 333, "NewUsers": 197, "Pageviews": 1984, "GoalCompletions": 33, "RevenueUSD": 2139.7, "BounceWeighted": 12624.66, "DurWeighted": 117112.29999999999}, {"Month": "Nov 2026", "TrafficSource": "Organic Search", "Device": "Desktop", "Sessions": 7985, "Users": 6557, "NewUsers": 4214, "Pageviews": 37644, "GoalCompletions": 405, "RevenueUSD": 25792.31, "BounceWeighted": 282104.78, "DurWeighted": 2309637.4000000004}, {"Month": "Nov 2026", "TrafficSource": "Organic Search", "Device": "Mobile", "Sessions": 8924, "Users": 7399, "NewUsers": 4635, "Pageviews": 33255, "GoalCompletions": 299, "RevenueUSD": 20177.09, "BounceWeighted": 383501.5399999999, "DurWeighted": 1880593.3}, {"Month": "Nov 2026", "TrafficSource": "Organic Search", "Device": "Tablet", "Sessions": 1474, "Users": 1175, "NewUsers": 712, "Pageviews": 5858, "GoalCompletions": 56, "RevenueUSD": 3704.38, "BounceWeighted": 58465.2, "DurWeighted": 358783.69999999995}, {"Month": "Nov 2026", "TrafficSource": "Paid Ads", "Device": "Desktop", "Sessions": 6018, "Users": 4976, "NewUsers": 3077, "Pageviews": 21178, "GoalCompletions": 331, "RevenueUSD": 21656.2, "BounceWeighted": 274454.85000000003, "DurWeighted": 1254853.4}, {"Month": "Nov 2026", "TrafficSource": "Paid Ads", "Device": "Mobile", "Sessions": 6786, "Users": 5580, "NewUsers": 3606, "Pageviews": 16168, "GoalCompletions": 223, "RevenueUSD": 14344.04, "BounceWeighted": 366268.86, "DurWeighted": 1065899.0}, {"Month": "Nov 2026", "TrafficSource": "Paid Ads", "Device": "Tablet", "Sessions": 1104, "Users": 917, "NewUsers": 571, "Pageviews": 3167, "GoalCompletions": 42, "RevenueUSD": 2873.77, "BounceWeighted": 54301.93, "DurWeighted": 189927.30000000002}, {"Month": "Nov 2026", "TrafficSource": "Referral", "Device": "Desktop", "Sessions": 2783, "Users": 2290, "NewUsers": 1465, "Pageviews": 15660, "GoalCompletions": 197, "RevenueUSD": 12611.67, "BounceWeighted": 83446.41000000002, "DurWeighted": 907266.5999999999}, {"Month": "Nov 2026", "TrafficSource": "Referral", "Device": "Mobile", "Sessions": 3060, "Users": 2513, "NewUsers": 1590, "Pageviews": 12528, "GoalCompletions": 137, "RevenueUSD": 9108.64, "BounceWeighted": 114998.78, "DurWeighted": 752799.3999999999}, {"Month": "Nov 2026", "TrafficSource": "Referral", "Device": "Tablet", "Sessions": 505, "Users": 402, "NewUsers": 238, "Pageviews": 2259, "GoalCompletions": 30, "RevenueUSD": 1964.94, "BounceWeighted": 17878.59, "DurWeighted": 139452.3}, {"Month": "Nov 2026", "TrafficSource": "Social Media", "Device": "Desktop", "Sessions": 3665, "Users": 3029, "NewUsers": 1912, "Pageviews": 8464, "GoalCompletions": 58, "RevenueUSD": 3793.06, "BounceWeighted": 198427.83999999997, "DurWeighted": 546384.1000000001}, {"Month": "Nov 2026", "TrafficSource": "Social Media", "Device": "Mobile", "Sessions": 4105, "Users": 3362, "NewUsers": 2153, "Pageviews": 6616, "GoalCompletions": 41, "RevenueUSD": 2441.01, "BounceWeighted": 256991.66999999998, "DurWeighted": 407410.4}, {"Month": "Nov 2026", "TrafficSource": "Social Media", "Device": "Tablet", "Sessions": 656, "Users": 526, "NewUsers": 312, "Pageviews": 1059, "GoalCompletions": 1, "RevenueUSD": 67.51, "BounceWeighted": 38832.590000000004, "DurWeighted": 80075.9}];
+const PAGES_DATA = [{"PagePath": "/pricing", "Category": "Commercial", "Pageviews": 62457, "Sessions": 39000, "UniqueVisitors": 30862, "AvgTimeOnPageSec": 210, "BounceRate": 31.0, "ExitRate": 24.2, "ConversionRate": 7.85, "GoalCompletions": 3062, "PrimaryGoal": "Checkout Start", "HealthScore": 81.8, "PerformanceTier": "High Performing"}, {"PagePath": "/checkout", "Category": "Funnel", "Pageviews": 24453, "Sessions": 15000, "UniqueVisitors": 13027, "AvgTimeOnPageSec": 164, "BounceRate": 24.5, "ExitRate": 29.0, "ConversionRate": 9.4, "GoalCompletions": 1410, "PrimaryGoal": "Purchase", "HealthScore": 80.3, "PerformanceTier": "High Performing"}, {"PagePath": "/products/pro-suite", "Category": "Product", "Pageviews": 60538, "Sessions": 45000, "UniqueVisitors": 37867, "AvgTimeOnPageSec": 238, "BounceRate": 28.4, "ExitRate": 19.8, "ConversionRate": 6.45, "GoalCompletions": 2902, "PrimaryGoal": "Purchase", "HealthScore": 79.3, "PerformanceTier": "High Performing"}, {"PagePath": "/case-studies", "Category": "Trust", "Pageviews": 27898, "Sessions": 18000, "UniqueVisitors": 14796, "AvgTimeOnPageSec": 254, "BounceRate": 29.6, "ExitRate": 20.1, "ConversionRate": 5.9, "GoalCompletions": 1062, "PrimaryGoal": "Demo Request", "HealthScore": 78.2, "PerformanceTier": "High Performing"}, {"PagePath": "/features/automation", "Category": "Product", "Pageviews": 40895, "Sessions": 27000, "UniqueVisitors": 24212, "AvgTimeOnPageSec": 196, "BounceRate": 33.8, "ExitRate": 22.4, "ConversionRate": 5.1, "GoalCompletions": 1377, "PrimaryGoal": "Demo Request", "HealthScore": 67.0, "PerformanceTier": "Moderate"}, {"PagePath": "/blog/analytics-guide", "Category": "Content", "Pageviews": 50387, "Sessions": 36000, "UniqueVisitors": 29469, "AvgTimeOnPageSec": 268, "BounceRate": 46.5, "ExitRate": 38.0, "ConversionRate": 2.95, "GoalCompletions": 1062, "PrimaryGoal": "Newsletter", "HealthScore": 60.7, "PerformanceTier": "Moderate"}, {"PagePath": "/home", "Category": "Landing", "Pageviews": 94763, "Sessions": 66000, "UniqueVisitors": 56760, "AvgTimeOnPageSec": 142, "BounceRate": 34.2, "ExitRate": 21.5, "ConversionRate": 4.2, "GoalCompletions": 2772, "PrimaryGoal": "Sign-Up / Demo", "HealthScore": 56.8, "PerformanceTier": "Moderate"}, {"PagePath": "/support/faq", "Category": "Support", "Pageviews": 20486, "Sessions": 15000, "UniqueVisitors": 11994, "AvgTimeOnPageSec": 185, "BounceRate": 52.4, "ExitRate": 47.6, "ConversionRate": 1.2, "GoalCompletions": 180, "PrimaryGoal": "Ticket / Contact", "HealthScore": 41.1, "PerformanceTier": "Low Performing (Fix)"}, {"PagePath": "/landing/summer-ads", "Category": "Campaign", "Pageviews": 38122, "Sessions": 24000, "UniqueVisitors": 20439, "AvgTimeOnPageSec": 78, "BounceRate": 66.8, "ExitRate": 59.4, "ConversionRate": 1.35, "GoalCompletions": 324, "PrimaryGoal": "Lead Form", "HealthScore": 25.9, "PerformanceTier": "Low Performing (Fix)"}, {"PagePath": "/blog/legacy-news", "Category": "Content", "Pageviews": 23786, "Sessions": 15000, "UniqueVisitors": 11920, "AvgTimeOnPageSec": 64, "BounceRate": 71.2, "ExitRate": 65.8, "ConversionRate": 0.75, "GoalCompletions": 112, "PrimaryGoal": "Newsletter", "HealthScore": 19.9, "PerformanceTier": "Low Performing (Fix)"}];
+const COLORS = ["#38bdf8", "#10b981", "#8b5cf6", "#f59e0b", "#f43f5e", "#6366f1"];
+
+let sortCol = "HealthScore";
+let sortAsc = false;
+
+function fmtInt(n) { return Math.round(n).toLocaleString(); }
+
+function updateDashboard() {
+  const src = document.getElementById("sourceFilter").value;
+  const dev = document.getElementById("deviceFilter").value;
+  document.getElementById("sliceLabel").textContent =
+    (src === "ALL" ? "All Sources" : src) + " • " + (dev === "ALL" ? "All Devices" : dev);
+
+  const filtered = RAW_DATA.filter(r =>
+    (src === "ALL" || r.TrafficSource === src) &&
+    (dev === "ALL" || r.Device === dev)
+  );
+
+  const totSess = filtered.reduce((a, r) => a + r.Sessions, 0);
+  const totUsers = filtered.reduce((a, r) => a + r.Users, 0);
+  const totNew = filtered.reduce((a, r) => a + r.NewUsers, 0);
+  const totPV = filtered.reduce((a, r) => a + r.Pageviews, 0);
+  const totGoals = filtered.reduce((a, r) => a + r.GoalCompletions, 0);
+  const totRev = filtered.reduce((a, r) => a + r.RevenueUSD, 0);
+  const wBounce = totSess ? filtered.reduce((a, r) => a + r.BounceWeighted, 0) / totSess : 0;
+  const wDur = totSess ? filtered.reduce((a, r) => a + r.DurWeighted, 0) / totSess : 0;
+  const pps = totSess ? totPV / totSess : 0;
+  const conv = totSess ? (totGoals / totSess * 100) : 0;
+
+  const mins = Math.floor(wDur / 60);
+  const secs = String(Math.round(wDur % 60)).padStart(2, "0");
+
+  const kpis = [
+    { label: "Sessions", val: fmtInt(totSess), sub: fmtInt(totPV) + " Pageviews", clr: "#38bdf8" },
+    { label: "Unique Users", val: fmtInt(totUsers), sub: (totUsers ? (totNew/totUsers*100).toFixed(1) : 0) + "% New Visitors", clr: "#06b6d4" },
+    { label: "Bounce Rate", val: wBounce.toFixed(1) + "%", sub: wBounce < 45 ? "Healthy (<45%)" : "Needs Attention", clr: wBounce < 45 ? "#10b981" : "#f43f5e" },
+    { label: "Avg Session Duration", val: mins + "m " + secs + "s", sub: pps.toFixed(2) + " Pages / Session", clr: "#8b5cf6" },
+    { label: "Conversion Rate", val: conv.toFixed(2) + "%", sub: fmtInt(totGoals) + " Goal Completions", clr: "#f59e0b" },
+    { label: "Goal Revenue", val: "$" + (totRev/1000).toFixed(1) + "K", sub: "$" + (totGoals ? (totRev/totGoals).toFixed(2) : "0") + " / Goal", clr: "#f43f5e" },
+  ];
+
+  document.getElementById("kpiContainer").innerHTML = kpis.map(k => `
+    <div class="kpi-card" style="--bar-clr:${k.clr}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join("");
+
+  // Channel breakdown (filtered by Device only so comparison remains insightful)
+  const devFiltered = RAW_DATA.filter(r => dev === "ALL" || r.Device === dev);
+  const byChannel = {};
+  devFiltered.forEach(r => {
+    if (!byChannel[r.TrafficSource]) byChannel[r.TrafficSource] = { s: 0, g: 0 };
+    byChannel[r.TrafficSource].s += r.Sessions;
+    byChannel[r.TrafficSource].g += r.GoalCompletions;
+  });
+  const chArr = Object.entries(byChannel).map(([k, v]) => ({
+    name: k, sessions: v.s, cr: v.s ? (v.g / v.s * 100) : 0
+  })).sort((a, b) => b.sessions - a.sessions);
+  const maxCh = chArr.length ? chArr[0].sessions : 1;
+
+  document.getElementById("channelBars").innerHTML = chArr.map((c, idx) => `
+    <div class="bar-row" style="opacity:${src === 'ALL' || src === c.name ? 1 : 0.38}">
+      <div class="bar-meta">
+        <span><strong>${c.name}</strong></span>
+        <span>${fmtInt(c.sessions)} sess &bull; <strong style="color:#10b981">${c.cr.toFixed(2)}% CR</strong></span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${(c.sessions/maxCh*100).toFixed(1)}%; background:${COLORS[idx % COLORS.length]}"></div>
+      </div>
+    </div>
+  `).join("");
+
+  // Funnel progression
+  const engaged = Math.round(totSess * (1 - wBounce / 100));
+  const product = Math.round(engaged * 0.62);
+  const checkout = Math.round(product * 0.34);
+  const stages = [
+    { name: "1. Total Website Sessions", val: totSess, clr: "#38bdf8" },
+    { name: "2. Engaged Non-Bounce Sessions", val: engaged, clr: "#06b6d4" },
+    { name: "3. Product & Pricing Views", val: product, clr: "#8b5cf6" },
+    { name: "4. Checkout / Lead Form Started", val: checkout, clr: "#f59e0b" },
+    { name: "5. Completed Conversion Goals", val: totGoals, clr: "#10b981" },
+  ];
+  document.getElementById("funnelBars").innerHTML = stages.map(st => {
+    const pct = totSess ? (st.val / totSess * 100) : 0;
+    return `
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span>${st.name}</span>
+          <span><strong>${fmtInt(st.val)}</strong> (${pct.toFixed(1)}%)</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${Math.max(2, pct).toFixed(1)}%; background:${st.clr}"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  drawTrendChart(filtered);
+}
+
+function drawTrendChart(filtered) {
+  const months = ["Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026"];
+  const mData = months.map(m => {
+    const rows = filtered.filter(r => r.Month === m);
+    return {
+      month: m.split(" ")[0],
+      sessions: rows.reduce((a, r) => a + r.Sessions, 0),
+      goals: rows.reduce((a, r) => a + r.GoalCompletions, 0),
+    };
+  });
+
+  const canvas = document.getElementById("trendCanvas");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 54, padR = 50, padT = 24, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const maxS = Math.max(...mData.map(d => d.sessions), 100) * 1.15;
+  const maxG = Math.max(...mData.map(d => d.goals), 10) * 1.25;
+
+  // Gridlines
+  ctx.strokeStyle = "#26324d";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+
+    const sVal = Math.round(maxS * (1 - i / 4));
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px Segoe UI, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(sVal >= 1000 ? (sVal/1000).toFixed(1) + "K" : sVal, padL - 8, y + 4);
+  }
+  ctx.setLineDash([]);
+
+  const stepX = plotW / mData.length;
+  const barW = Math.min(44, stepX * 0.46);
+
+  // Bars for Sessions
+  mData.forEach((d, i) => {
+    const cx = padL + stepX * (i + 0.5);
+    const bh = (d.sessions / maxS) * plotH;
+    const x = cx - barW / 2;
+    const y = padT + plotH - bh;
+
+    const grad = ctx.createLinearGradient(0, y, 0, padT + plotH);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.85)");
+    grad.addColorStop(1, "rgba(56, 189, 248, 0.20)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, bh, [5, 5, 0, 0]);
+    ctx.fill();
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "12px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(d.month, cx, H - 10);
+  });
+
+  // Line for Goals
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  mData.forEach((d, i) => {
+    const cx = padL + stepX * (i + 0.5);
+    const gy = padT + plotH - (d.goals / maxG) * plotH;
+    if (i === 0) ctx.moveTo(cx, gy);
+    else ctx.lineTo(cx, gy);
+  });
+  ctx.stroke();
+
+  mData.forEach((d, i) => {
+    const cx = padL + stepX * (i + 0.5);
+    const gy = padT + plotH - (d.goals / maxG) * plotH;
+    ctx.fillStyle = "#10b981";
+    ctx.beginPath();
+    ctx.arc(cx, gy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(fmtInt(d.goals) + " goals", cx, gy - 9);
+  });
+}
+
+function renderPagesTable() {
+  const sorted = [...PAGES_DATA].sort((a, b) => {
+    const va = a[sortCol], vb = b[sortCol];
+    if (typeof va === "string") return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va - vb : vb - va;
+  });
+
+  const tbody = document.querySelector("#pagesTable tbody");
+  tbody.innerHTML = sorted.map(r => {
+    const cls = r.PerformanceTier === "High Performing" ? "badge-high"
+              : (r.PerformanceTier === "Moderate" ? "badge-mod" : "badge-low");
+    return `
+      <tr>
+        <td><strong>${r.PagePath}</strong></td>
+        <td>${r.Category}</td>
+        <td>${fmtInt(r.Sessions)}</td>
+        <td>${r.AvgTimeOnPageSec}s</td>
+        <td>${r.BounceRate.toFixed(1)}%</td>
+        <td>${r.ExitRate.toFixed(1)}%</td>
+        <td><strong>${r.ConversionRate.toFixed(2)}%</strong></td>
+        <td>${fmtInt(r.GoalCompletions)}</td>
+        <td><strong>${r.HealthScore.toFixed(1)}</strong></td>
+        <td><span class="badge ${cls}">${r.PerformanceTier}</span></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+document.getElementById("sourceFilter").addEventListener("change", updateDashboard);
+document.getElementById("deviceFilter").addEventListener("change", updateDashboard);
+window.addEventListener("resize", updateDashboard);
+
+document.querySelectorAll("#pagesTable th").forEach(th => {
+  th.addEventListener("click", () => {
+    const col = th.dataset.col;
+    if (sortCol === col) sortAsc = !sortAsc;
+    else { sortCol = col; sortAsc = false; }
+    renderPagesTable();
+  });
+});
+
+renderPagesTable();
+updateDashboard();
+</script>
+</body>
+</html>

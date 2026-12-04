@@ -1,0 +1,11 @@
+PagePath,Category,Pageviews,Sessions,UniqueVisitors,AvgTimeOnPageSec,BounceRate,ExitRate,ConversionRate,GoalCompletions,PrimaryGoal,HealthScore,PerformanceTier
+/pricing,Commercial,62457,39000,30862,210,31.0,24.2,7.85,3062,Checkout Start,81.8,High Performing
+/checkout,Funnel,24453,15000,13027,164,24.5,29.0,9.4,1410,Purchase,80.3,High Performing
+/products/pro-suite,Product,60538,45000,37867,238,28.4,19.8,6.45,2902,Purchase,79.3,High Performing
+/case-studies,Trust,27898,18000,14796,254,29.6,20.1,5.9,1062,Demo Request,78.2,High Performing
+/features/automation,Product,40895,27000,24212,196,33.8,22.4,5.1,1377,Demo Request,67.0,Moderate
+/blog/analytics-guide,Content,50387,36000,29469,268,46.5,38.0,2.95,1062,Newsletter,60.7,Moderate
+/home,Landing,94763,66000,56760,142,34.2,21.5,4.2,2772,Sign-Up / Demo,56.8,Moderate
+/support/faq,Support,20486,15000,11994,185,52.4,47.6,1.2,180,Ticket / Contact,41.1,Low Performing (Fix)
+/landing/summer-ads,Campaign,38122,24000,20439,78,66.8,59.4,1.35,324,Lead Form,25.9,Low Performing (Fix)
+/blog/legacy-news,Content,23786,15000,11920,64,71.2,65.8,0.75,112,Newsletter,19.9,Low Performing (Fix)
